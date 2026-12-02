@@ -1,0 +1,25 @@
+## Sudo-Rechte für Benutzer unter Debian
+
+Erst als Root anmelden, dann User in die Sudo-Gruppe einfügen.
+
+Bash:
+
+   usermod -aG sudo chris
+
+
+Gruppenmitgliedschaft verifizieren:
+
+Bash:
+   id chris
+   # → groups=1000(chris),27(sudo),...
+
+3. **Problem:** Trotz korrekter Gruppenmitgliedschaft und korrekter `%sudo`-Regel in `/etc/sudoers` wurde der Zugriff verweigert (`sudo -l` → „darf sudo nicht verwenden").
+
+4. **Lösung:** Direkter Benutzereintrag in `/etc/sudoers` (als root via `visudo`):
+   
+   chris ALL=(ALL:ALL) ALL
+   
+5. **Speichern** in `nano`: `Ctrl+O` → Enter → `Ctrl+X`
+
+**Ergebnis:** `sudo apt update` funktioniert.
+
