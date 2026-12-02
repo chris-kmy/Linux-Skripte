@@ -1,0 +1,66 @@
+## VirtualBox auf Debian 13 (Trixie) installieren
+
+```markdown
+# VirtualBox Installation – Debian 13 (Trixie)
+
+> Getestet mit VirtualBox **7.2.22** (Stand: Dezember 2026)
+
+## Voraussetzungen
+
+- Debian 13 (Trixie) 64-bit
+- Root- oder sudo-Zugriff
+- Internetverbindung
+
+## 1. Abhängigkeiten installieren
+
+```bash
+sudo apt update
+sudo apt install -y curl ca-certificates gpg build-essential dkms perl
+```
+
+## 2. Oracle-GPG-Key importieren
+
+```bash
+wget -qO- https://www.virtualbox.org/download/oracle_vbox_2016.asc \
+  | sudo gpg --dearmor --yes -o /usr/share/keyrings/oracle-virtualbox-2016.gpg
+```
+
+**Fingerprint-Prüfung** (muss mit `B9F8 D658 297A F3EF C18D 5CDF A2F6 83C5 2980 AECF` übereinstimmen):
+
+```bash
+gpg --show-keys --with-fingerprint /usr/share/keyrings/oracle-virtualbox-2016.gpg
+```
+
+## 3. APT-Repository hinzufügen
+
+```bash
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/oracle-virtualbox-2016.gpg] https://download.virtualbox.org/virtualbox/debian trixie contrib" \
+  | sudo tee /etc/apt/sources.list.d/virtualbox.list
+```
+
+> ⚠️ **Wichtig:** Der Codename muss `trixie` sein – nicht `bookworm`.
+> Das Bookworm-Paket hängt von `libvpx7` ab, das in Trixie nicht existiert.
+
+## 4. VirtualBox installieren
+
+```bash
+sudo apt update
+sudo apt install -y virtualbox-7.2 linux-headers-$(uname -r)
+```
+
+Das Paket baut die Kernel-Module über DKMS automatisch.
+
+## 5. Installation verifizieren
+
+```bash
+VBoxManage --version
+# Erwartete Ausgabe: 7.2.22
+```
+
+## 6. Nutzer zur Gruppe `vboxusers` hinzufügen
+
+```bash
+sudo usermod -aG vboxusers $USER
+```
+
+→ **Neu anmelden** (Logout + Login), damit die Gruppenmitgliedschaft wirksam wird.
