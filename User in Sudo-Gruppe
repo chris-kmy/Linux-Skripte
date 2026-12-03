@@ -6,7 +6,6 @@ Bash:
 
    usermod -aG sudo chris
 
-
 Gruppenmitgliedschaft verifizieren:
 
 Bash:
