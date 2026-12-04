@@ -4,4 +4,11 @@ sudo apt update
 sudo apt install syslinuxos-anonimo
 
 ------------------------------------------------------------------------------
+Status checken:
+
+Bash:
+
+anonimo status --check
+------------------------------------------------------------------------------
 https://syslinuxos.com/syslinuxos-anonimo-installation-usage-guide/
+------------------------------------------------------------------------------
