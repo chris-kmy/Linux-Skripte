@@ -1,0 +1,51 @@
+############################################
+# Debian 13 – Local Security Hardening
+# KVM / libvirt kompatible Baseline
+############################################
+
+# 1. Netzwerk – Redirects und Source Routing
+
+# ICMP Redirects nicht akzeptieren
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.default.accept_redirects = 0
+
+# Keine ICMP Redirects versenden
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.default.send_redirects = 0
+
+# Source Routing deaktivieren
+net.ipv4.conf.all.accept_source_route = 0
+net.ipv4.conf.default.accept_source_route = 0
+
+# IPv6 Redirects nicht akzeptieren
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv6.conf.default.accept_redirects = 0
+
+# 2. Netzwerk – grundlegender Schutz
+
+# SYN Cookies aktivieren
+net.ipv4.tcp_syncookies = 1
+
+# Reverse Path Filtering
+# Loose Mode: kompatibler mit komplexeren Routing-Setups
+net.ipv4.conf.all.rp_filter = 2
+net.ipv4.conf.default.rp_filter = 2
+
+# 3. Kernel-Schutz
+
+# Kernel-Pointer verbergen
+kernel.kptr_restrict = 2
+
+# Kernel-Protokollmeldungen einschränken
+kernel.dmesg_restrict = 1
+
+# BPF für unprivilegierte Benutzer einschränken
+kernel.unprivileged_bpf_disabled = 1
+
+# 4. Prozess- und Speicherhärtung
+
+# Core Dumps für setuid-Programme verhindern
+fs.suid_dumpable = 0
+
+# ASLR aktivieren
+kernel.randomize_va_space = 2
