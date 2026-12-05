@@ -1,52 +1,132 @@
-#### Firejail installieren
+## Installation und Aktualisierung von Firejail
 
+Paketlisten aktualisieren:
+
+```bash
+sudo apt update
+```
+
+Firejail installieren:
+
+```bash
 sudo apt install firejail
+```
 
-####
+## Installation überprüfen
 
-#### Profil erstellen
+Firejail-Version anzeigen:
 
-mkdir -p ~/.config/firejail
-nano ~/.config/firejail/firefox.profile
+```bash
+firejail --version
+```
 
-##### Inhalt unten einfügen
+Installationsstatus des Pakets prüfen:
 
-# Firefox Profil – Starkes Hardening
+```bash
+dpkg -l firejail
+```
 
-include /etc/firejail/disable-common.inc
-include /etc/firejail/disable-programs.inc
-include /etc/firejail/disable-passwdmgr.inc
-include /etc/firejail/whitelist-common.inc
+## Firefox überprüfen
 
-# Binärpfad freigeben
-whitelist /usr/share/firefox
-whitelist ${HOME}/.mozilla
-whitelist ${HOME}/.cache/mozilla
-mkdir ${HOME}/.mozilla/firefox
-mkdir ${HOME}/.cache/mozilla/firefox
+Installationspfad von Firefox anzeigen:
 
-# Sicherheit
-caps.drop all
-seccomp
-protocol unix,inet,inet6
-nonewprivs
-shell none
-net none
+```bash
+which firefox
+```
 
-# Isolation
-private-tmp
-private-dev
-private-etc passwd,group
+Installierte Firefox-Version anzeigen:
 
-# Blacklist sensible Orte
-blacklist ${HOME}/.ssh
-blacklist ${HOME}/.gnupg
-blacklist /boot
-blacklist /srv
-blacklist /opt
+```bash
+firefox --version
+```
 
-####
+Vorhandene Firefox-Konfigurations- und Cache-Verzeichnisse prüfen:
 
-#### Firejail in der Bash starten
+```bash
+ls -ld ~/.mozilla ~/.cache/mozilla
+```
 
-firejail firefox   
+Laufende Firefox-Prozesse anzeigen:
+
+```bash
+pgrep -a firefox
+```
+
+## Firefox mit Firejail starten
+
+Firefox über Firejail starten:
+
+```bash
+firejail firefox
+```
+
+Damit wird Firefox innerhalb einer Firejail-Sandbox ausgeführt.
+
+## Aktive Sandbox überprüfen
+
+Laufende Firejail-Sandboxen anzeigen:
+
+```bash
+firejail --list
+```
+
+Prozessstruktur der Sandbox anzeigen:
+
+```bash
+firejail --tree
+```
+
+Hinweis: Diese Befehle sollten aus einem zweiten Terminal ausgeführt werden, während Firefox noch läuft.
+
+## Vorhandene Firefox-Profile untersuchen
+
+Datei des Firefox-Hauptprofils prüfen:
+
+```bash
+ls -l /etc/firejail/firefox.profile
+```
+
+Inhalt des Firefox-Hauptprofils anzeigen:
+
+```bash
+cat /etc/firejail/firefox.profile
+```
+
+Inhalt des gemeinsamen Firefox-Profils anzeigen:
+
+```bash
+cat /etc/firejail/firefox-common.profile
+```
+
+Globale lokale Anpassungen prüfen:
+
+```bash
+cat /etc/firejail/globals.local
+```
+
+Hinweis: Die Datei `globals.local` ist auf diesem System nicht vorhanden. Das ist kein Installationsfehler.
+
+## Sicherheitskonzept des Standardprofils
+
+Firejail stellt bereits ein umfangreiches Firefox-Sicherheitsprofil bereit. 
+Das Hauptprofil `firefox.profile` bindet das gemeinsame Profil `firefox-common.profile` ein. 
+Dadurch werden zahlreiche Sicherheitsmechanismen aktiviert, ohne dass ein eigenes Profil erstellt werden muss.
+
+Zu den bereits enthaltenen Schutzmaßnahmen gehören unter anderem:
+
+- **AppArmor:** Einbindung der AppArmor-Sicherheitsrichtlinien.
+- **Linux Capabilities:** Entzug sämtlicher Linux-Capabilities durch `caps.drop all`.
+- **Seccomp:** Einschränkung verfügbarer Systemaufrufe.
+- **No New Privileges:** Verhindert bestimmte Wege zur Privilegienerhöhung.
+- **Prozessisolation:** Einschränkung von Prozess- und Systeminformationen.
+- **Dateisystembeschränkungen:** Begrenzung des Zugriffs auf Systemverzeichnisse und Konfigurationsdateien.
+- **Temporäre Verzeichnisse:** Isolierung temporärer Dateien durch `private-tmp`.
+- **D-Bus-Einschränkungen:** Begrenzung der Kommunikation mit anderen Desktop-Anwendungen und Systemdiensten.
+- **Netzwerkprotokolle:** Beschränkung auf ausdrücklich freigegebene Netzwerkprotokolle.
+
+Das Standardprofil bietet bereits ein solides Sicherheitsniveau für den normalen Firefox-Betrieb. 
+Zusätzliche Einschränkungen sollten nur vorgenommen werden, wenn dafür ein konkreter Bedarf besteht und die 
+Auswirkungen auf die Funktionalität geprüft wurden.
+
+Wichtig: Eine Sandbox ist eine zusätzliche Sicherheitsschicht. Sie ersetzt weder regelmäßige Sicherheitsupdates 
+noch die allgemeinen Sicherheitsmaßnahmen des Betriebssystems.
