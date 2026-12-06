@@ -78,7 +78,7 @@ firejail --tree
 
 Hinweis: Diese Befehle sollten aus einem zweiten Terminal ausgeführt werden, während Firefox noch läuft.
 
-## Vorhandene Firefox-Profile untersuchen
+## Vorhandene Firejail-Profile untersuchen
 
 Datei des Firefox-Hauptprofils prüfen:
 
@@ -108,9 +108,9 @@ Hinweis: Die Datei `globals.local` ist auf diesem System nicht vorhanden. Das is
 
 ## Sicherheitskonzept des Standardprofils
 
-Firejail stellt bereits ein umfangreiches Firefox-Sicherheitsprofil bereit. 
-Das Hauptprofil `firefox.profile` bindet das gemeinsame Profil `firefox-common.profile` ein. 
-Dadurch werden zahlreiche Sicherheitsmechanismen aktiviert, ohne dass ein eigenes Profil erstellt werden muss.
+Firejail stellt bereits ein umfangreiches Firefox-Sicherheitsprofil bereit.
+
+Das Hauptprofil `firefox.profile` bindet das gemeinsame Profil `firefox-common.profile` ein. Dadurch werden zahlreiche Sicherheitsmechanismen aktiviert, ohne dass ein vollständig eigenes Profil erstellt werden muss.
 
 Zu den bereits enthaltenen Schutzmaßnahmen gehören unter anderem:
 
@@ -124,9 +124,135 @@ Zu den bereits enthaltenen Schutzmaßnahmen gehören unter anderem:
 - **D-Bus-Einschränkungen:** Begrenzung der Kommunikation mit anderen Desktop-Anwendungen und Systemdiensten.
 - **Netzwerkprotokolle:** Beschränkung auf ausdrücklich freigegebene Netzwerkprotokolle.
 
-Das Standardprofil bietet bereits ein solides Sicherheitsniveau für den normalen Firefox-Betrieb. 
-Zusätzliche Einschränkungen sollten nur vorgenommen werden, wenn dafür ein konkreter Bedarf besteht und die 
-Auswirkungen auf die Funktionalität geprüft wurden.
+Das Standardprofil bietet bereits ein solides Sicherheitsniveau für den normalen Firefox-Betrieb. Zusätzliche Einschränkungen sollten nur vorgenommen werden, wenn dafür ein konkreter Bedarf besteht und die Auswirkungen auf die Funktionalität geprüft wurden.
 
-Wichtig: Eine Sandbox ist eine zusätzliche Sicherheitsschicht. Sie ersetzt weder regelmäßige Sicherheitsupdates 
-noch die allgemeinen Sicherheitsmaßnahmen des Betriebssystems.
+Wichtig: Eine Sandbox ist eine zusätzliche Sicherheitsschicht. Sie ersetzt weder regelmäßige Sicherheitsupdates noch die allgemeinen Sicherheitsmaßnahmen des Betriebssystems.
+
+## Firefox ESR: Benutzerprofil für Firejail freigeben
+
+### Ausgangssituation
+
+Bei der Verwendung von Firefox ESR wurde festgestellt, dass das vorhandene Firefox-Benutzerprofil nicht innerhalb der Firejail-Sandbox erreichbar war.
+
+Das mitgelieferte Firejail-Hauptprofil gibt standardmäßig unter anderem folgendes Verzeichnis frei:
+
+```text
+~/.mozilla
+```
+
+Firefox ESR verwendet auf diesem System jedoch einen anderen Speicherort:
+
+```text
+~/.config/mozilla/firefox/
+```
+
+Das aktive Firefox-Profil befindet sich unter:
+
+```text
+~/.config/mozilla/firefox/owwm88wc.default-esr/
+```
+
+### 1. Tatsächliches Firefox-Profil ermitteln
+
+Die Datei `profiles.ini` enthält die Zuordnung der vorhandenen Firefox-Profile:
+
+```bash
+cat ~/.config/mozilla/firefox/profiles.ini
+```
+
+Relevanter Eintrag:
+
+```ini
+[Profile0]
+Name=default-esr
+IsRelative=1
+Path=owwm88wc.default-esr
+```
+
+Damit ergibt sich folgender vollständiger Profilpfad:
+
+```text
+/home/chris/.config/mozilla/firefox/owwm88wc.default-esr/
+```
+
+### 2. Fehlende Profilfreigabe feststellen
+
+Zunächst wurde geprüft, ob Firejail auf das vorhandene Firefox-Profil zugreifen kann:
+
+```bash
+firejail --profile=/etc/firejail/firefox.profile bash -c 'ls -ld ~/.config/mozilla/firefox/owwm88wc.default-esr'
+```
+
+Das Ergebnis war:
+
+```text
+ls: Zugriff auf '/home/chris/.config/mozilla/firefox/owwm88wc.default-esr' nicht möglich: Datei oder Verzeichnis nicht gefunden
+```
+
+Das Verzeichnis war auf dem Host vorhanden, innerhalb der Sandbox jedoch nicht erreichbar.
+
+### 3. Lokale Firejail-Konfiguration erstellen
+
+Das Standardprofil bindet bereits eine optionale lokale Anpassungsdatei ein:
+
+```text
+include firefox.local
+```
+
+Diese Datei existierte zunächst nicht und wurde deshalb neu angelegt:
+
+```bash
+sudo nano /etc/firejail/firefox.local
+```
+
+Folgende Regel wurde eingetragen:
+
+```text
+whitelist ${HOME}/.config/mozilla
+```
+
+Die `whitelist`-Regel gibt das Mozilla-Konfigurationsverzeichnis innerhalb der Sandbox frei.
+
+### 4. Freigabe überprüfen
+
+Nach dem Speichern wurde die Zugänglichkeit des Firefox-Profils erneut getestet:
+
+```bash
+firejail --profile=/etc/firejail/firefox.profile bash -c 'ls -ld ~/.config/mozilla/firefox/owwm88wc.default-esr'
+```
+
+Das Verzeichnis wurde nun innerhalb der Sandbox gefunden.
+
+Beispielausgabe:
+
+```text
+drwx------ 14 chris chris 4096 6. Dez 01:00 /home/chris/.config/mozilla/firefox/owwm88wc.default-esr
+```
+
+### 5. Firefox innerhalb der Sandbox starten
+
+Firefox ESR kann nun wie gewohnt über Firejail gestartet werden:
+
+```bash
+firejail firefox
+```
+
+Aktive Sandbox überprüfen:
+
+```bash
+firejail --list
+```
+
+Zusätzlich kann in Firefox unter `about:addons` kontrolliert werden, ob die vorhandenen Erweiterungen weiterhin verfügbar sind.
+
+### Ergebnis
+
+Durch die lokale Anpassung kann Firefox ESR innerhalb der Firejail-Sandbox auf sein bestehendes Benutzerprofil zugreifen.
+
+- Vorhandene Erweiterungen bleiben erhalten.
+- Lesezeichen und Einstellungen bleiben erhalten.
+- Das bestehende Firefox-Profil wird weiterverwendet.
+- Das mitgelieferte Firejail-Standardprofil bleibt unverändert.
+- Individuelle Anpassungen sind in `firefox.local` hinterlegt.
+
+Die lokale Konfigurationsdatei ermöglicht es, eigene Regeln zu ergänzen, ohne die vom Paket bereitgestellten Profildateien direkt zu verändern.
