@@ -1,0 +1,23 @@
+
+## IPs anzeigen, die schon existieren
+
+ip addr show
+
+## Ping Test, um herauszufinden, ob die Verbindung zu Internet besteht
+
+ping 8.8.8.8
+
+## Prüfen, ob der Netzwerkadapter verfügbar ist
+
+iwctl
+
+## Passwort für die Anmeldung des Systems setzen
+
+passwd
+
+#### Arch Installation
+
+archinstall
+
+#### Danach dem grafischen Installer folgen
+
